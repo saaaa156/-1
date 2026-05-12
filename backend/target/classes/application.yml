@@ -1,0 +1,73 @@
+# ============================================================
+# 【文件3：application.yml — Spring Boot 应用配置文件】
+#
+# 这是 Spring Boot 的核心配置文件，YAML 格式（用缩进表示层级关系）。
+# 系统启动时会读取这个文件，配置数据库连接、Redis、JWT 等参数。
+#
+# ${变量名:默认值} 语法表示：优先读取环境变量，如果没有则使用冒号后的默认值。
+# 例如 ${SPRING_DATASOURCE_URL:jdbc:mysql://...} 表示：
+#   如果设置了环境变量 SPRING_DATASOURCE_URL 就用它，否则用默认的本地数据库地址。
+# ============================================================
+
+# 服务器配置
+server:
+  port: 8080  # 后端服务监听的端口号，前端通过 http://localhost:8080 访问后端 API
+
+# Spring 框架配置
+spring:
+  application:
+    name: traffic-drone-backend  # 应用名称，用于日志和服务注册
+
+  # 文件上传配置（无人机拍摄的照片/视频可能很大）
+  servlet:
+    multipart:
+      max-file-size: 200MB      # 单个文件最大 200MB
+      max-request-size: 500MB   # 单次请求最大 500MB（可能同时上传多个文件）
+
+  # MySQL 数据库连接配置
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/traffic_drone?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false}
+    # 数据库连接地址解析：
+    #   localhost:3306 — 本机的 MySQL 服务，端口 3306
+    #   traffic_drone — 数据库名称
+    #   useUnicode=true&characterEncoding=UTF-8 — 支持中文
+    #   serverTimezone=Asia/Shanghai — 时区设为上海（东八区）
+    username: ${SPRING_DATASOURCE_USERNAME:root}       # 数据库用户名
+    password: ${SPRING_DATASOURCE_PASSWORD:root123456}  # 数据库密码
+    driver-class-name: com.mysql.cj.jdbc.Driver        # MySQL 驱动类
+
+  # JSON 序列化配置
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false  # 日期格式输出为 "2026-03-28T10:30:00" 而不是时间戳数字
+
+  # Redis 缓存连接配置
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:localhost}  # Redis 服务地址
+      port: ${SPRING_DATA_REDIS_PORT:6379}       # Redis 端口（默认 6379）
+
+  # 数据库初始化配置
+  sql:
+    init:
+      mode: always                          # 每次启动都执行建表脚本
+      schema-locations: classpath:db/schema.sql  # 建表 SQL 文件的位置
+      continue-on-error: true               # 如果表已存在（报错），继续执行不中断
+
+# MyBatis-Plus 配置
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true  # 数据库字段名下划线转驼峰
+    # 例如：数据库字段 created_at → Java 属性 createdAt
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl  # 在控制台打印 SQL 语句（开发调试用）
+  global-config:
+    db-config:
+      id-type: auto  # 主键 ID 使用数据库自增策略
+
+# 自定义应用配置
+app:
+  jwt-secret: ${APP_JWT_SECRET:0123456789abcdef0123456789abcdef0123456789abcdef}
+  # JWT 签名密钥：用于加密和验证 Token 的密钥字符串
+  # 实际部署时应该通过环境变量设置一个更复杂的随机密钥
+  jwt-expire-seconds: 86400  # Token 有效期：86400秒 = 24小时，过期后需要重新登录
+  upload-dir: ${APP_UPLOAD_DIR:./uploads}  # 证据文件上传的存储目录

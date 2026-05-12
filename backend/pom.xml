@@ -1,0 +1,193 @@
+<!--
+    【文件2：pom.xml — Maven 项目依赖配置文件】
+
+    这是 Maven 构建工具的配置文件，类似于一个"购物清单"，
+    告诉 Maven 这个项目需要哪些第三方库（依赖），Maven 会自动从网上下载它们。
+
+    Maven 是 Java 项目的构建管理工具，负责：
+    1. 管理项目依赖（自动下载 jar 包）
+    2. 编译 Java 代码
+    3. 打包成可运行的 jar 文件
+    4. 运行测试
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!--
+        parent（父项目）：继承 Spring Boot 的父 POM
+        这样就不需要手动指定每个 Spring 依赖的版本号了，
+        Spring Boot 会帮我们管理所有兼容的版本。
+        版本 3.5.11 是 Spring Boot 的版本。
+    -->
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.5.11</version>
+        <relativePath/>
+    </parent>
+
+    <!--
+        项目基本信息：
+        groupId = 组织标识（类似公司域名倒写）
+        artifactId = 项目名称
+        version = 版本号（SNAPSHOT 表示开发中的版本）
+    -->
+    <groupId>com.oai</groupId>
+    <artifactId>traffic-drone-backend</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <name>traffic-drone-backend</name>
+    <description>Traffic Drone Evidence Backend</description>
+
+    <!--
+        properties（属性）：定义版本号变量，方便统一管理
+        下面的 ${jjwt.version} 就会被替换为 0.12.7
+    -->
+    <properties>
+        <java.version>17</java.version>              <!-- 用 Java 17 运行 -->
+        <jjwt.version>0.12.7</jjwt.version>          <!-- 登录令牌工具版本JWT 令牌库版本 -->
+        <mybatis-plus.version>3.5.15</mybatis-plus.version>  <!-- 数据库操作工具版本MyBatis-Plus ORM框架版本 -->
+    </properties>
+
+    <!--
+        dependencies（依赖列表）：项目需要用到的所有第三方库
+        每个 dependency 就是一个库，Maven 会自动下载
+    -->
+    <dependencies>
+
+        <!--
+            spring-boot-starter-web：Web 开发核心依赖
+            包含：内嵌 Tomcat 服务器、Spring MVC（处理 HTTP 请求）、JSON 序列化（Jackson）
+            有了它，项目就能接收和响应 HTTP 请求，提供 RESTful API，用来做 网站 / 接口服务，自带 Tomcat 服务器，能接收前端请求、返回数据
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!--
+            spring-boot-starter-validation：参数校验依赖，校验前端传过来的内容：
+            提供 @NotBlank、@NotNull 等注解，用于验证前端传过来的参数是否合法
+            例如：登录时验证用户名和密码不能为空
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+
+        <!--
+            spring-boot-starter-security：安全框架依赖，负责登录，权限控制，接口安全
+            提供用户认证（登录验证）和授权（权限控制）功能
+            本项目用它配合 JWT 实现无状态的 Token 认证
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+
+        <!--
+            spring-boot-starter-data-redis：Redis 缓存依赖，用来高速缓存，无人机状态、任务状态、临时数据，让系统更快
+            提供 StringRedisTemplate 等工具类，用于操作 Redis 缓存
+            本项目用 Redis 缓存任务状态和无人机状态，提升查询性能
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+        </dependency>
+
+        <!--
+            mybatis-plus-spring-boot3-starter：MyBatis-Plus ORM 框架
+            ORM = 对象关系映射，让 Java 对象和数据库表自动对应，操作 MySQL 数据库用的，不用写复杂 SQL。
+            MyBatis-Plus 是 MyBatis 的增强版，提供了很多便捷方法：
+            - selectList()、selectById() 等不用写 SQL 的查询方法
+            - LambdaQueryWrapper 链式条件查询
+            - 自动分页、自动填充等功能
+        -->
+        <dependency>
+            <groupId>com.baomidou</groupId>
+            <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
+            <version>${mybatis-plus.version}</version>
+        </dependency>
+
+        <!--
+            mysql-connector-j：MySQL 数据库驱动
+            Java 程序通过这个驱动才能连接 MySQL 数据库
+            scope=runtime 表示只在运行时需要，编译时不需要
+        -->
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!--
+            jjwt（JSON Web Token）：JWT 令牌库，分为三个模块
+            - jjwt-api：JWT 的接口定义（编译时需要）
+            - jjwt-impl：JWT 的具体实现（运行时需要）
+            - jjwt-jackson：JWT 的 JSON 序列化支持（运行时需要）
+            用于生成和验证用户登录后的 Token 令牌
+        -->
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-api</artifactId>
+            <version>${jjwt.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-impl</artifactId>
+            <version>${jjwt.version}</version>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-jackson</artifactId>
+            <version>${jjwt.version}</version>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!--
+            Lombok：Java 代码简化工具
+            通过注解自动生成重复代码，例如：
+            - @Data：自动生成 getter、setter、toString、equals、hashCode 方法
+            - @RequiredArgsConstructor：自动生成带参构造方法
+            - @Builder：自动生成建造者模式代码
+            optional=true 表示这个依赖不会传递给依赖本项目的其他项目
+        -->
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
+        </dependency>
+
+        <!--
+            测试相关依赖（scope=test 表示只在运行测试时使用）
+            spring-boot-starter-test：包含 JUnit 5、Mockito 等测试框架
+            spring-security-test：Spring Security 的测试工具
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <!--
+        build（构建配置）：
+        spring-boot-maven-plugin 插件用于将项目打包成可执行的 jar 文件
+        打包后可以直接用 java -jar xxx.jar 运行
+    -->
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>
